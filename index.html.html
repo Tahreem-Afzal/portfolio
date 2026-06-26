@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tahreem Afzal — Agentic AI / LLM Engineer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0E0B1A;
+    --surface: #18142A;
+    --surface-2: #221C38;
+    --border: #342B52;
+    --border-soft: #2A2342;
+    --text: #F3F1F8;
+    --text-dim: #A39CC0;
+    --text-faint: #6B6390;
+    --teal: #5EEAD4;
+    --teal-dim: #2D6B61;
+    --violet: #A78BFA;
+    --amber: #FB923C;
+    --coral: #FB7185;
+    --grad: linear-gradient(120deg, #5EEAD4 0%, #A78BFA 55%, #FB7185 100%);
+    --font-display: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html, body{ height: 100%; overflow: hidden; }
+
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before{
+    content:'';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(94,234,212,0.10), transparent 38%),
+      radial-gradient(circle at 88% 18%, rgba(167,139,250,0.10), transparent 42%),
+      radial-gradient(circle at 70% 75%, rgba(251,113,133,0.07), transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift 22s ease-in-out infinite;
+  }
+  @keyframes drift{
+    0%, 100%{ transform: translate(0,0) scale(1); }
+    50%{ transform: translate(-1.5%, 1.5%) scale(1.04); }
+  }
+
+  a{ color: inherit; text-decoration: none; }
+  ::selection{ background: var(--teal); color: var(--bg); }
+
+  /* ============ APP SHELL ============ */
+  .app{
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---------- Nav / Tabs ---------- */
+  nav{
+    flex: 0 0 auto;
+    z-index: 30;
+    background: rgba(14,11,26,0.72);
+    backdrop-filter: blur(14px) saturate(140%);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .nav-inner{
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 16px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+  }
+  .nav-logo{
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    flex: 0 0 auto;
+  }
+  .tabs{
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar{ display: none; }
+  .tab-btn{
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-dim);
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+    white-space: nowrap;
+    position: relative;
+  }
+  .tab-btn:hover{ color: var(--text); }
+  .tab-btn.active{
+    color: var(--bg);
+    background: var(--grad);
+    font-weight: 600;
+  }
+  .tab-counter{
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-faint);
+    flex: 0 0 auto;
+  }
+  .tab-counter strong{ color: var(--teal); }
+
+  /* ---------- 3D Stage ---------- */
+  .stage-outer{
+    flex: 1 1 auto;
+    position: relative;
+    perspective: 1800px;
+    overflow: hidden;
+  }
+  .stage{
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  .page{
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    backface-visibility: hidden;
+    transform-origin: left center;
+    transition: transform 0.7s cubic-bezier(.65,0,.35,1), opacity 0.5s ease;
+    will-change: transform, opacity;
+  }
+  .page-inner{
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 56px 28px 80px;
+    min-height: 100%;
+  }
+
+  /* Page states: current, next (waiting on the right, rotated away),
+     prev (waiting on the left, rotated away), hidden (fully gone) */
+  .page[data-state="current"]{
+    transform: rotateY(0deg) translateZ(0);
+    opacity: 1;
+    z-index: 5;
+    pointer-events: auto;
+  }
+  .page[data-state="next"]{
+    transform: rotateY(-100deg) translateZ(0);
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+    transform-origin: left center;
+  }
+  .page[data-state="prev"]{
+    transform: rotateY(100deg) translateZ(0);
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+    transform-origin: right center;
+  }
+  .page[data-state="far"]{
+    transform: rotateY(0deg) translateZ(0);
+    opacity: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* spine shadow to sell the page-turn depth */
+  .page::after{
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0,0,0,0.35), transparent 18%, transparent 82%, rgba(0,0,0,0.35));
+    opacity: 0;
+    transition: opacity 0.7s ease;
+    pointer-events: none;
+  }
+  .page[data-state="next"]::after,
+  .page[data-state="prev"]::after{ opacity: 1; }
+
+  /* ---------- Edge nav arrows ---------- */
+  .edge-nav{
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(24,20,42,0.7);
+    border: 1px solid var(--border-soft);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 25;
+    transition: border-color 0.2s, transform 0.2s;
+    color: var(--text-dim);
+    font-size: 18px;
+  }
+  .edge-nav:hover{ border-color: var(--teal); color: var(--teal); transform: translateY(-50%) scale(1.08); }
+  .edge-prev{ left: 16px; }
+  .edge-next{ right: 16px; }
+  .edge-nav.disabled{ opacity: 0; pointer-events: none; }
+
+  /* ---------- Progress dots (mobile-friendly) ---------- */
+  .progress-dots{
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 7px;
+    z-index: 25;
+  }
+  .dot{
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    transition: background 0.25s, transform 0.25s;
+  }
+  .dot.active{ background: var(--teal); transform: scale(1.3); }
+
+  /* ============ CONTENT STYLES ============ */
+
+  /* Hero */
+  .status-line{
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--teal);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .status-dot{
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 0 4px rgba(94,234,212,0.18), 0 0 12px rgba(94,234,212,0.6);
+    animation: pulse 2.4s infinite;
+  }
+  @keyframes pulse{
+    0%, 100%{ opacity: 1; }
+    50%{ opacity: 0.4; }
+  }
+  h1.title{
+    font-size: clamp(34px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 18px;
+  }
+  h1.title .grad-text{
+    background: var(--grad);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 7s linear infinite;
+  }
+  @keyframes shimmer{
+    0%{ background-position: 0% center; }
+    100%{ background-position: 200% center; }
+  }
+  .subtitle{
+    font-size: 17px;
+    color: var(--text-dim);
+    max-width: 580px;
+    margin-bottom: 32px;
+  }
+  .subtitle strong{ color: var(--text); font-weight: 600; }
+
+  .hero-meta{ display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 36px; }
+  .pill{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    background: var(--surface);
+  }
+  .pill strong{ color: var(--amber); font-weight: 600; }
+
+  .hero-actions{ display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .btn{
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 11px 20px;
+    border-radius: 8px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-primary{
+    background: var(--grad);
+    color: #0E0B1A;
+    font-weight: 700;
+    box-shadow: 0 4px 20px rgba(167,139,250,0.25);
+  }
+  .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 8px 28px rgba(167,139,250,0.4); }
+  .btn-ghost{
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: rgba(255,255,255,0.02);
+  }
+  .btn-ghost:hover{ border-color: var(--teal); color: var(--teal); transform: translateY(-2px); }
+
+  .scroll-hint{
+    margin-top: 40px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scroll-hint .arrow{ animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob{
+    0%, 100%{ transform: translateX(0); }
+    50%{ transform: translateX(5px); }
+  }
+
+  /* Section header */
+  .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--violet);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::after{ content:''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+  h2.section-title{ font-size: 26px; font-weight: 700; margin-bottom: 32px; letter-spacing: -0.01em; }
+
+  /* Projects */
+  .project{
+    background: linear-gradient(165deg, var(--surface) 0%, rgba(24,20,42,0.6) 100%);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 26px 26px 22px;
+    margin-bottom: 16px;
+    transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .project::before{
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--grad);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .project:hover{
+    border-color: var(--border);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 40px rgba(94,234,212,0.06), 0 8px 20px rgba(167,139,250,0.05);
+  }
+  .project:hover::before{ opacity: 1; }
+  .project-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 6px; }
+  .project-name{ font-size: 18px; font-weight: 700; color: var(--text); }
+  .status-tag{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 5px;
+    white-space: nowrap;
+    letter-spacing: 0.03em;
+  }
+  .status-deployed{ background: rgba(94,234,212,0.13); color: var(--teal); border: 1px solid rgba(94,234,212,0.25); }
+  .status-progress{ background: rgba(251,146,60,0.13); color: var(--amber); border: 1px solid rgba(251,146,60,0.25); }
+  .status-academic{ background: rgba(167,139,250,0.13); color: var(--violet); border: 1px solid rgba(167,139,250,0.25); }
+
+  .project-desc{ color: var(--text-dim); font-size: 14px; margin: 10px 0 14px; max-width: 600px; }
+  .project-desc .note{ display: block; margin-top: 8px; color: var(--text-faint); font-size: 12.5px; font-style: italic; }
+
+  .stack-trace{ font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); display: flex; flex-wrap: wrap; gap: 6px 0; align-items: center; }
+  .stack-trace .tag{ color: var(--text-dim); }
+  .stack-trace .sep{ margin: 0 8px; color: var(--border); }
+
+  .project-links{ margin-top: 14px; display: flex; gap: 16px; }
+  .project-links a{ font-family: var(--font-mono); font-size: 12.5px; color: var(--teal); border-bottom: 1px solid transparent; }
+  .project-links a:hover{ border-bottom-color: var(--teal); }
+
+  /* Experience */
+  .exp-item{
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 24px;
+    padding-bottom: 28px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .exp-item:last-child{ border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .exp-date{ font-family: var(--font-mono); font-size: 12.5px; color: var(--text-faint); padding-top: 3px; }
+  .exp-role{ font-size: 17px; font-weight: 700; margin-bottom: 2px; }
+  .exp-org{ font-size: 14px; color: var(--teal); margin-bottom: 10px; }
+  .exp-org::before{ content: '@ '; color: var(--text-faint); }
+  .exp-list{ list-style: none; }
+  .exp-list li{ font-size: 14.5px; color: var(--text-dim); padding-left: 18px; position: relative; margin-bottom: 8px; }
+  .exp-list li::before{ content: '▸'; position: absolute; left: 0; color: var(--violet); }
+
+  /* Skills */
+  .skills-grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 22px; }
+  .skill-group-name{ font-family: var(--font-mono); font-size: 12px; color: var(--coral); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+  .skill-tags{ display: flex; flex-wrap: wrap; gap: 7px; }
+  .skill-tag{
+    font-size: 13px; color: var(--text-dim); background: var(--surface);
+    border: 1px solid var(--border-soft); padding: 5px 11px; border-radius: 6px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .skill-tag:hover{ border-color: var(--teal); color: var(--text); }
+
+  /* Education */
+  .edu-block{
+    background: linear-gradient(165deg, var(--surface) 0%, rgba(24,20,42,0.6) 100%);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 22px 26px;
+    margin-bottom: 16px;
+  }
+  .edu-degree{ font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .edu-school{ font-size: 14px; color: var(--text-dim); margin-bottom: 10px; }
+  .edu-honors{ display: flex; flex-wrap: wrap; gap: 8px; }
+  .honor-tag{
+    font-family: var(--font-mono); font-size: 11.5px; color: var(--teal);
+    background: rgba(94,234,212,0.09); border: 1px solid rgba(94,234,212,0.2);
+    padding: 4px 10px; border-radius: 5px;
+  }
+  .certs-line{ font-size: 13.5px; color: var(--text-faint); line-height: 1.9; }
+  .certs-line strong{ color: var(--text-dim); font-weight: 500; }
+
+  /* Contact */
+  .contact-page{ display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 70%; }
+  .contact-page h2{ font-size: 32px; font-weight: 800; margin-bottom: 14px; letter-spacing: -0.01em; }
+  .contact-page p{ color: var(--text-dim); margin-bottom: 32px; max-width: 480px; }
+  .contact-row{ display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 40px; }
+  .copyright{ font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 640px){
+    .nav-inner{ padding: 12px 16px; gap: 12px; }
+    .nav-logo{ font-size: 13px; }
+    .tab-counter{ display: none; }
+    .page-inner{ padding: 36px 18px 64px; }
+    .exp-item{ grid-template-columns: 1fr; gap: 6px; }
+    .edge-nav{ width: 36px; height: 36px; font-size: 15px; }
+    .edge-prev{ left: 8px; }
+    .edge-next{ right: 8px; }
+    h1.title{ font-size: 32px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; }
+    .page{ transition: opacity 0.3s ease !important; }
+    .page[data-state="next"], .page[data-state="prev"]{ transform: none !important; }
+  }
+
+  :focus-visible{ outline: 2px solid var(--teal); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-logo">tahreem.afzal</div>
+      <div class="tabs" id="tabs"></div>
+      <div class="tab-counter"><strong id="tab-index">1</strong> / <span id="tab-total">5</span></div>
+    </div>
+  </nav>
+
+  <div class="stage-outer">
+    <div class="stage" id="stage"></div>
+
+    <button class="edge-nav edge-prev" id="prevBtn" aria-label="Previous section">‹</button>
+    <button class="edge-nav edge-next" id="nextBtn" aria-label="Next section">›</button>
+
+    <div class="progress-dots" id="dots"></div>
+  </div>
+
+</div>
+
+<!-- ===================== PAGE TEMPLATES ===================== -->
+<template id="page-home">
+  <div class="page-inner">
+    <div class="status-line">
+      <span class="status-dot"></span>
+      AVAILABLE — open to agentic AI / LLM engineering roles
+    </div>
+    <h1 class="title">Tahreem Afzal builds<br><span class="grad-text">LLM systems that ship</span>, not just notebooks that run.</h1>
+    <p class="subtitle">
+      Final-year <strong>AI undergraduate</strong> (CGPA 3.88/4.00) who designs and deploys
+      retrieval, agent, and evaluation pipelines end-to-end — from prompt logic to
+      production APIs. Based in Lahore, Pakistan, building for remote-first teams.
+    </p>
+    <div class="hero-meta">
+      <span class="pill">CGPA <strong>3.88/4.00</strong></span>
+      <span class="pill">Rector's Merit Award <strong>2026</strong></span>
+      <span class="pill">Dean's Merit Award <strong>×3</strong></span>
+      <span class="pill">Graduating <strong>2026</strong></span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="mailto:tahreemafzal99@gmail.com">Get in touch</a>
+      <a class="btn btn-ghost" href="https://github.com/Tahreem-Afzal" target="_blank" rel="noopener">View GitHub</a>
+      <a class="btn btn-ghost" href="https://linkedin.com/in/tahreem-afzal" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+    <div class="scroll-hint">Use the tabs above, the arrows, or arrow keys <span class="arrow">→</span></div>
+  </div>
+</template>
+
+<template id="page-projects">
+  <div class="page-inner">
+    <div class="eyebrow">Selected work</div>
+    <h2 class="section-title">Things I've built and shipped</h2>
+
+    <div class="project">
+      <div class="project-head">
+        <div class="project-name">GlamourBot — Bilingual RAG Fashion Assistant</div>
+        <span class="status-tag status-progress">FYP · In Progress</span>
+      </div>
+      <p class="project-desc">
+        A three-system architecture for a bilingual (English / Roman Urdu) fashion
+        assistant: a RAG-based chatbot, a live Pakistani brand recommendation engine,
+        and a MediaPipe-based 2D AR virtual try-on pipeline, served through a React
+        frontend across two FastAPI backends.
+        <span class="note">Try-on is a 2D pose-based overlay, not a true 3D render — and the two backends don't yet share a database. Both are known next steps, not hidden gaps.</span>
+      </p>
+      <div class="stack-trace">
+        <span class="tag">Python</span><span class="sep">·</span>
+        <span class="tag">FastAPI</span><span class="sep">·</span>
+        <span class="tag">React</span><span class="sep">·</span>
+        <span class="tag">MediaPipe</span><span class="sep">·</span>
+        <span class="tag">RAG</span>
+      </div>
+    </div>
+
+    <div class="project">
+      <div class="project-head">
+        <div class="project-name">ResumeIQ — AI Resume Analyzer</div>
+        <span class="status-tag status-deployed">Deployed</span>
+      </div>
+      <p class="project-desc">
+        End-to-end resume analysis tool: parses uploaded resumes, scores ATS
+        compatibility with a deterministic formula, matches against job descriptions
+        via semantic similarity, and generates an interview-prep report — with a full
+        chat interface, SQLite persistence, and PDF export.
+      </p>
+      <div class="stack-trace">
+        <span class="tag">Python</span><span class="sep">·</span>
+        <span class="tag">Flask</span><span class="sep">·</span>
+        <span class="tag">Groq / LLaMA 3.3 70B</span><span class="sep">·</span>
+        <span class="tag">SQLite</span><span class="sep">·</span>
+        <span class="tag">ReportLab</span>
+      </div>
+      <div class="project-links">
+        <a href="https://resumeiq-m1jd.onrender.com/landing" target="_blank" rel="noopener">Live demo →</a>
+      </div>
+    </div>
+
+    <div class="project">
+      <div class="project-head">
+        <div class="project-name">Multimodal News Summarization &amp; Fact-Check Chatbot</div>
+        <span class="status-tag status-deployed">Deployed</span>
+      </div>
+      <p class="project-desc">
+        A news chatbot that summarizes pasted article text via the Groq API using
+        structured prompt engineering, plus a TF-IDF-based credibility scoring module
+        that flags potential misinformation signals.
+      </p>
+      <div class="stack-trace">
+        <span class="tag">Python</span><span class="sep">·</span>
+        <span class="tag">Groq API</span><span class="sep">·</span>
+        <span class="tag">Gradio</span><span class="sep">·</span>
+        <span class="tag">TF-IDF</span>
+      </div>
+    </div>
+
+    <div class="project">
+      <div class="project-head">
+        <div class="project-name">FuzzyLLM-Select</div>
+        <span class="status-tag status-academic">University Project</span>
+      </div>
+      <p class="project-desc">
+        A fuzzy-logic-based recommendation engine that scores and ranks LLMs against
+        task requirements — cost, latency, context length, capability — to recommend
+        the best-fit model for a given use case.
+      </p>
+      <div class="stack-trace">
+        <span class="tag">Python</span><span class="sep">·</span>
+        <span class="tag">Fuzzy Logic</span>
+      </div>
+    </div>
+
+    <div class="project">
+      <div class="project-head">
+        <div class="project-name">2D-to-3D Gaussian Splatting</div>
+        <span class="status-tag status-academic">R&amp;D Course</span>
+      </div>
+      <p class="project-desc">
+        A novel-view scene reconstruction pipeline built for a university R&amp;D
+        course, trained on Google Colab's T4 GPU. Fully documented in a public
+        repository.
+      </p>
+      <div class="stack-trace">
+        <span class="tag">Python</span><span class="sep">·</span>
+        <span class="tag">PyTorch</span><span class="sep">·</span>
+        <span class="tag">Google Colab (T4)</span>
+      </div>
+      <div class="project-links">
+        <a href="https://github.com/Tahreem-Afzal" target="_blank" rel="noopener">GitHub →</a>
+      </div>
+    </div>
+
+    <div class="project">
+      <div class="project-head">
+        <div class="project-name">Acne Detection Using Deep Learning</div>
+        <span class="status-tag status-academic">Academic</span>
+      </div>
+      <p class="project-desc">
+        A ResNet50-based CNN trained on 6,000+ dermatological images, combining
+        federated learning with transfer learning to reach 96% classification
+        accuracy while cutting inference time by 40%.
+      </p>
+      <div class="stack-trace">
+        <span class="tag">Python</span><span class="sep">·</span>
+        <span class="tag">TensorFlow</span><span class="sep">·</span>
+        <span class="tag">ResNet50</span><span class="sep">·</span>
+        <span class="tag">Federated Learning</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="page-experience">
+  <div class="page-inner">
+    <div class="eyebrow">Track record</div>
+    <h2 class="section-title">Experience</h2>
+
+    <div class="exp-item">
+      <div class="exp-date">Oct – Dec 2025</div>
+      <div>
+        <div class="exp-role">Generative AI Intern</div>
+        <div class="exp-org">Arch Technologies</div>
+        <ul class="exp-list">
+          <li>Designed and deployed end-to-end AI pipelines in Python — data ingestion, preprocessing, model inference, and result reporting — integrating AI APIs and Hugging Face libraries for NLP and generative tasks.</li>
+          <li>Built interactive Streamlit dashboards to visualize model performance, ran hyperparameter tuning to improve accuracy and reduce inference time, and collaborated cross-functionally via Git and code review.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="exp-item">
+      <div class="exp-date">2023 – 2026</div>
+      <div>
+        <div class="exp-role">Teaching Assistant &amp; Project Leader</div>
+        <div class="exp-org">University of Management and Technology, Lahore</div>
+        <ul class="exp-list">
+          <li>Supported lab sessions and coursework for AI/ML subjects; peer tutor in Machine Learning, Algebra, and Trigonometry.</li>
+          <li>Led cross-functional academic AI/ML teams with 100% on-time delivery across all projects.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="page-skills">
+  <div class="page-inner">
+    <div class="eyebrow">Toolbox</div>
+    <h2 class="section-title">Skills</h2>
+
+    <div class="skills-grid">
+      <div>
+        <div class="skill-group-name">Languages</div>
+        <div class="skill-tags">
+          <span class="skill-tag">Python</span>
+          <span class="skill-tag">C++</span>
+          <span class="skill-tag">SQL</span>
+        </div>
+      </div>
+      <div>
+        <div class="skill-group-name">AI / LLM</div>
+        <div class="skill-tags">
+          <span class="skill-tag">Groq API</span>
+          <span class="skill-tag">Hugging Face Transformers</span>
+          <span class="skill-tag">Scikit-learn</span>
+          <span class="skill-tag">TF-IDF</span>
+          <span class="skill-tag">OpenCV</span>
+        </div>
+      </div>
+      <div>
+        <div class="skill-group-name">Frameworks</div>
+        <div class="skill-tags">
+          <span class="skill-tag">FastAPI</span>
+          <span class="skill-tag">Streamlit</span>
+          <span class="skill-tag">Gradio</span>
+          <span class="skill-tag">TensorFlow</span>
+          <span class="skill-tag">PyTorch</span>
+          <span class="skill-tag">Git</span>
+        </div>
+      </div>
+      <div>
+        <div class="skill-group-name">Data &amp; Viz</div>
+        <div class="skill-tags">
+          <span class="skill-tag">Pandas</span>
+          <span class="skill-tag">NumPy</span>
+          <span class="skill-tag">Matplotlib</span>
+          <span class="skill-tag">Seaborn</span>
+          <span class="skill-tag">Power BI</span>
+        </div>
+      </div>
+      <div>
+        <div class="skill-group-name">Concepts</div>
+        <div class="skill-tags">
+          <span class="skill-tag">Prompt Engineering</span>
+          <span class="skill-tag">NLP</span>
+          <span class="skill-tag">Transfer Learning</span>
+          <span class="skill-tag">Federated Learning</span>
+          <span class="skill-tag">ATS Optimization</span>
+          <span class="skill-tag">REST APIs</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin-top:44px;">Background</div>
+    <h2 class="section-title">Education &amp; certifications</h2>
+
+    <div class="edu-block">
+      <div class="edu-degree">BS Artificial Intelligence</div>
+      <div class="edu-school">University of Management and Technology, Lahore · Nov 2022 – July 2026</div>
+      <div class="edu-honors">
+        <span class="honor-tag">CGPA 3.88/4.00</span>
+        <span class="honor-tag">Rector's Merit Award 2026</span>
+        <span class="honor-tag">Dean's Merit Award 2023, 2024, 2025</span>
+      </div>
+    </div>
+
+    <p class="certs-line">
+      <strong>Certifications —</strong> IBM Generative AI Engineering Professional Certificate ·
+      Generative AI for Everyone (DeepLearning.AI) · Introduction to Generative AI (Google Cloud) ·
+      Fundamentals of Azure AI Services (Microsoft) · Introduction to Project Management (IBM)
+    </p>
+  </div>
+</template>
+
+<template id="page-contact">
+  <div class="page-inner">
+    <div class="contact-page">
+      <h2>Let's build something.</h2>
+      <p>Open to Agentic AI / LLM Engineer roles — remote-first and international teams welcome.</p>
+      <div class="contact-row">
+        <a class="btn btn-primary" href="mailto:tahreemafzal99@gmail.com">tahreemafzal99@gmail.com</a>
+        <a class="btn btn-ghost" href="tel:+923040392818">+92 304 0392818</a>
+        <a class="btn btn-ghost" href="https://github.com/Tahreem-Afzal" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-ghost" href="https://linkedin.com/in/tahreem-afzal" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+      <div class="copyright">© 2026 Tahreem Afzal · Lahore, Pakistan</div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const TABS = [
+    { id: 'home',       label: 'Home' },
+    { id: 'projects',   label: 'Projects' },
+    { id: 'experience', label: 'Experience' },
+    { id: 'skills',     label: 'Skills' },
+    { id: 'contact',    label: 'Contact' },
+  ];
+
+  const stage = document.getElementById('stage');
+  const tabsEl = document.getElementById('tabs');
+  const dotsEl = document.getElementById('dots');
+  const idxEl = document.getElementById('tab-index');
+  const totalEl = document.getElementById('tab-total');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  let current = 0;
+  let animating = false;
+
+  totalEl.textContent = TABS.length;
+
+  // Build pages from templates
+  const pages = TABS.map((tab, i) => {
+    const tpl = document.getElementById(`page-${tab.id}`);
+    const page = document.createElement('div');
+    page.className = 'page';
+    page.dataset.index = i;
+    page.appendChild(tpl.content.cloneNode(true));
+    stage.appendChild(page);
+    return page;
+  });
+
+  // Build tab buttons
+  TABS.forEach((tab, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn';
+    btn.textContent = tab.label;
+    btn.addEventListener('click', () => goTo(i));
+    tabsEl.appendChild(btn);
+  });
+
+  // Build progress dots
+  TABS.forEach((tab, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    dot.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(dot);
+  });
+
+  function render(){
+    pages.forEach((page, i) => {
+      if(i === current) page.dataset.state = 'current';
+      else if(i === current + 1) page.dataset.state = 'next';
+      else if(i === current - 1) page.dataset.state = 'prev';
+      else page.dataset.state = 'far';
+    });
+    [...tabsEl.children].forEach((btn, i) => btn.classList.toggle('active', i === current));
+    [...dotsEl.children].forEach((dot, i) => dot.classList.toggle('active', i === current));
+    idxEl.textContent = current + 1;
+    prevBtn.classList.toggle('disabled', current === 0);
+    nextBtn.classList.toggle('disabled', current === TABS.length - 1);
+  }
+
+  function goTo(i){
+    if(i === current || i < 0 || i >= TABS.length || animating) return;
+    animating = true;
+    current = i;
+    render();
+    setTimeout(() => { animating = false; }, 720);
+  }
+
+  prevBtn.addEventListener('click', () => goTo(current - 1));
+  nextBtn.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'ArrowRight') goTo(current + 1);
+    if(e.key === 'ArrowLeft') goTo(current - 1);
+  });
+
+  // Basic swipe support
+  let touchStartX = null;
+  stage.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, {passive:true});
+  stage.addEventListener('touchend', (e) => {
+    if(touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 60){
+      if(dx < 0) goTo(current + 1);
+      else goTo(current - 1);
+    }
+    touchStartX = null;
+  }, {passive:true});
+
+  render();
+</script>
+
+</body>
+</html>
